@@ -53,7 +53,7 @@ If the failing cohort is large, do not read traces one by one. Run `rca-mmr-samp
 
 ### Step 3. Dispatch a specialist
 
-Load the specialist's `SKILL.md` and follow it. Do not improvise that backend's query syntax yourself; that is the whole reason the specialist exists.
+Load the specialist's `SKILL.md` and follow it. Do not improvise that backend's query syntax yourself; that is the whole reason the specialist exists. The trace specialists are `rca-langfuse-traces`, `rca-langsmith-traces` and `rca-braintrust-traces`; use the one that holds the incident's project, and record which in the report's method section.
 
 Give each specialist the brief from `references/briefs.md`: incident id, the question, the window, the correlation keys, the budget, and what you already know so it does not repeat a dead end. One question per dispatch. "Why is it broken" is not a question; "which tool call fails first in the failing traces" is.
 

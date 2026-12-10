@@ -12,9 +12,11 @@ The coordinator does not know any backend's syntax. It knows the evidence record
 6. **Redaction and read-only rules** stated in the skill, not assumed.
 7. **A "what this source cannot tell you" section.** Every source has a blind spot; naming it stops the coordinator from treating silence as absence.
 
-## Candidates for the next specialists
+## The three tracing backends, as built
 
-The idea covers Braintrust, Langfuse and LangSmith. Langfuse is written. For the other two, the work is the same shape: find the documented read API, confirm it live with one cheap call, then write the query plan. Do not copy the Langfuse skill's endpoint names into another product's skill.
+`rca-langfuse-traces`, `rca-langsmith-traces` and `rca-braintrust-traces` were written independently against each vendor's own documentation, and they do not share a query shape. That is the point: Langfuse reads observations grouped by trace, LangSmith queries a run tree through one filter endpoint, Braintrust runs SQL over log tables with three result shapes. Copying one product's endpoints into another's skill is how a specialist produces confident nonsense.
+
+Adding the second and third did not change the coordinator or the evidence record, which is the check that this structure works. A fourth backend, or a second log source, follows the same checklist.
 
 ## What the coordinator needs from any new specialist
 
