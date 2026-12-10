@@ -1,0 +1,80 @@
+---
+name: rca-mmr-sampler
+description: "Choose a small, diverse set of traces to read during a root-cause investigation, using maximal marginal relevance so the set covers different failure modes instead of near-duplicates. Use when the failing cohort is larger than about ten traces, or when the symptom spans cohorts, prompt versions or tools."
+---
+
+# MMR trace sampler
+
+## Why this exists
+
+Five hundred failing traces are usually one failure repeated five hundred times. Reading ten of them teaches you the same thing ten times, and it feels like coverage. MMR picks traces that are relevant to the symptom but unlike each other, so ten traces show you ten things.
+
+Method: Carbonell and Goldstein, *The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries*, SIGIR 1998. The formula and a reference implementation are in `references/mmr.md`.
+
+## Step 1. Define the signature before you look at the traces
+
+This is the step that decides whether the sample is useful. A trace's signature is a flat set of named features. Pull them from the trace metadata, not from the model's output text.
+
+A workable starting set for an agent system:
+
+| Block | Features | Weight |
+| --- | --- | --- |
+| Failure shape | error class, status code, failing step name, retry count bucket, whether the run ended in fallback | 3 |
+| Configuration | prompt name and version, model, model parameters, release, environment | 2 |
+| Execution path | ordered step-type sequence (e.g. `GENERATION,TOOL,RETRIEVER,GENERATION`), tool names used, step count bucket | 2 |
+| Context | retrieval hit count bucket, context-length bucket, whether retrieval returned empty | 1.5 |
+| Cohort | user cohort or plan, tenant, session depth bucket, input language | 1 |
+| Cost and latency | latency bucket (p50/p90/p99 band), token bucket, total cost bucket | 1 |
+
+Buckets, not raw numbers: raw latency makes every trace unique and destroys the diversity signal. Three to five bands is enough.
+
+Include the field that can differ silently even when everything else matches: prompt version, retrieval index or doc-set hash, model snapshot. That is where the cause usually hides, and a signature that omits it will hand you ten traces that agree.
+
+Write the signature spec down before sampling. It goes into the report.
+
+## Step 2. Pin what must not be dropped
+
+Before the algorithm runs, remove from the candidate pool and mark as mandatory:
+
+- the trace the reporter named or linked,
+- any trace carrying an error class that appears only once or twice in the cohort,
+- the longest and the shortest run,
+- one representative of the largest cluster (its medoid, the member closest to the cluster's centroid).
+
+Diversity is not a substitute for representativeness. MMR on its own will happily skip the one trace that shows the rare second bug.
+
+## Step 3. Run MMR on the rest
+
+Greedy selection. Each round pick the trace that maximises
+
+```
+lambda * similarity(trace, symptom) - (1 - lambda) * max similarity(trace, already selected)
+```
+
+- `lambda` = relevance weight. Defaults: **0.7** when the symptom is precise ("tool X returns 502"), **0.5** when it is directional ("answers are worse since Tuesday"), **0.3** for exploration when the symptom is a vague complaint and you are hunting for what the failure modes even are.
+- `k` = how many the engineer will actually read. Default 10, hard ceiling 20. More than that and nobody reads them.
+- If `k` is greater than or equal to the pool size, skip the algorithm and take everything. Say you did.
+
+Similarity is weighted cosine over the feature blocks after per-block normalisation, so a block with many features cannot outvote a block with two. Token-set Jaccard on a normalised input-intent string can be added as a tie-breaker; it must not dominate the structural blocks.
+
+## Step 4. Record the parameters
+
+`k`, `lambda`, the signature spec with weights, the pool size, the pinned ids, and the seed if anything random is involved. Without these the selection cannot be reviewed, and a reviewer who cannot reproduce the sample cannot trust the report.
+
+## Step 5. Report the selection, not just the list
+
+For each chosen trace: its id, why it was relevant to the symptom, its maximum similarity to the traces already chosen (the diversity justification), and one line on what it adds that the others do not.
+
+Then a coverage line: which error classes, tools, prompt versions, models and cohorts the set touches, and which ones exist in the pool but are not covered. A reader should be able to see the shape of the cohort from the table.
+
+## Failure modes worth checking before you hand it over
+
+- **False diversity.** Features that are noise (a random id, a timestamp, free-text input) make everything look different and the sample look diverse. Check that no block has near-unique values for every trace.
+- **Missing block.** If the real difference lives in a field you did not encode, MMR cannot see it. If the sample comes back homogeneous in every block, add the block you left out and rerun.
+- **Lambda too high.** If the chosen set contains two traces that differ only in their ids, relevance is drowning diversity. Drop `lambda` by 0.2 and rerun before you read anything.
+- **Too small a pool.** Under about twenty candidates, judgement beats arithmetic. Read them all.
+- **Sampling away the modal failure.** Always keep the medoid, as in Step 2.
+
+## Implementation
+
+This is arithmetic over a few hundred rows. It needs nothing installed and no runtime: an agent with a shell can do it in a scratch script, or by hand for fewer than about fifteen candidates. The reference file carries the algorithm and a short runnable example. The skill is the method; the code is disposable.
