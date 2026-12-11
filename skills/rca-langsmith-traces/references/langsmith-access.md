@@ -1,6 +1,6 @@
-# LangSmith access, as verified on 2026-12-10
+# LangSmith access
 
-Read from LangChain's documentation on that date. LangSmith changed its API generation twice in 2026 (v1 to v2 endpoints, and the SmithDB migration), so treat this as a starting point to confirm, not a fixed contract.
+Sources at the bottom.
 
 ## Hosts and auth
 
@@ -11,7 +11,7 @@ Read from LangChain's documentation on that date. LangSmith changed its API gene
 
 ## The query operation
 
-`POST /api/v2/runs/query` in the OpenAPI block. The SDK method (`query_v2` / `runs.query`) is described as "GET with body payload". Confirm which your deployment accepts with one call before relying on either.
+`POST /api/v2/runs/query`. The SDK method (`query_v2` / `runs.query`) sends the same query as a GET with a body payload.
 
 Parameters seen in the SDK signature: `ai_search`, `cursor`, `filter`, `has_error`, `ids`, `include_subtree_usage`, `is_root`, `max_feedback_modified_at`, `max_start_time`, `min_feedback_modified_at`, `min_start_time`, `page_size`, `project_ids`, `reference_dataset_id`, `selects`, `sem_filter`, `trace_filter`, `tree_filter`.
 

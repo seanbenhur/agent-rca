@@ -1,0 +1,17 @@
+{
+  "name": "agent-rca",
+  "description": "Root-cause investigation for agent systems",
+  "owner": {
+    "name": "Sean Benhur"
+  },
+  "plugins": [
+    {
+      "name": "agent-rca",
+      "source": {
+        "source": "github",
+        "repo": "seanbenhur/agent-rca"
+      },
+      "description": "Investigate a production incident in an agent system and draft an RCA an engineer can review: traces, database logs, pod logs, a diverse trace sample, and an evidence index."
+    }
+  ]
+}

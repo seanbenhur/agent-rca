@@ -1,6 +1,6 @@
-# Braintrust access, as verified on 2026-12-10
+# Braintrust access
 
-Read from Braintrust's documentation on that date. Sources at the bottom.
+Sources at the bottom.
 
 ## Hosts and auth
 

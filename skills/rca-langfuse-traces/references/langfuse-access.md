@@ -1,6 +1,6 @@
-# Langfuse access, as verified on 2026-12-10
+# Langfuse access
 
-Everything here was read from Langfuse's own documentation on that date. Sources at the bottom. Langfuse ships changes often; when a call fails in a way that looks structural, re-read the reference before changing the query.
+Sources at the bottom.
 
 ## Hosts
 

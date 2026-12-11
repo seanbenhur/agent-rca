@@ -5,11 +5,11 @@ description: "Pull evidence out of LangSmith during a production root-cause inve
 
 # LangSmith traces for RCA
 
-You return evidence records, not a summary. The coordinator decides what they mean.
+You return evidence records, not a summary.
 
-Everything below was read from LangChain's own docs on **2026-12-10**; the detail with source URLs is in `references/langsmith-access.md`. This product moves fast and its endpoint generation changed twice in 2026 (v1 to v2, and the SmithDB migration), so re-check the live spec if a call fails structurally.
+Endpoint and parameter detail is in `references/langsmith-access.md`.
 
-## Step 0. Establish access, and prove it
+## Step 0. Connect
 
 Three documented routes. Use the first your agent can actually reach:
 
@@ -19,7 +19,7 @@ Three documented routes. Use the first your agent can actually reach:
 
 Self-hosted LangSmith needs v0.16 or later for the v2 query path.
 
-**One thing to settle before you build a plan.** The SDK reference describes this operation as "GET with body payload", while the OpenAPI block on the same documentation page declares `post /api/v2/runs/query`. Do not guess: make one cheap call both ways, record which one your deployment accepted, and use that for the rest of the investigation. Put the result in the evidence record's caveats if it differs from the docs.
+**The endpoint is `POST /api/v2/runs/query`.** The SDK's `runs.query` sends the same query as a GET with a body payload; use the SDK and it handles the choice.
 
 Keys come from the environment or the user's vault. Never print one, and never put one in a locator.
 
@@ -62,13 +62,13 @@ More than about ten failing traces: stop and hand the ids to `rca-mmr-sampler`. 
 - Each trace sits in a retention tier: **base 14 days**, **extended 180 days** on Cloud, with BYOC and self-hosted defaulting to 14 and 400 days and Enterprise able to pick 30 to 400. When the period ends the trace is deleted and cannot be recovered.
 - So check the window against retention **before** promising an analysis of last month. Say which tier you are assuming and that you did not verify it.
 - Rate limits return HTTP 429. For a large export use LangSmith's bulk export rather than paging the query endpoint.
-- I found no documented ingest lag figure for the query API. Do not assume traces are visible immediately: produce or identify one run from the last few minutes and confirm it is there before concluding "nothing happened".
+- Traces are not always visible the moment they finish. Before concluding "nothing happened", confirm that one run from the last few minutes is present.
 
 ## Redaction
 
 `inputs` and `outputs` are user data. Quote the shortest fragment the finding needs, mark the cut, and never put a token, a cookie or a full personal record into a locator.
 
-## What this source cannot tell you
+## Limits
 
 - Why the model chose what it chose.
 - Anything about the host, the database or the network. An error span is the symptom; pod and DB logs hold the cause.
@@ -77,4 +77,4 @@ More than about ten failing traces: stop and hand the ids to `rca-mmr-sampler`. 
 
 ## Return
 
-Evidence records per `rca-investigate/references/evidence-record.md`, plus the ids you read in full versus only counted, the exact queries with windows, and the route and HTTP method you verified in Step 0.
+Evidence records per `../rca-investigate/references/evidence-record.md`, plus the ids you read in full versus only counted, the exact queries with windows, and the route and HTTP method you used in Step 0.

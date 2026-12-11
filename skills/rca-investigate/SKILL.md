@@ -92,4 +92,3 @@ Then stop. Do not file it, do not send it, do not open a ticket. The engineer re
 
 - `references/briefs.md` — incident brief and specialist brief templates.
 - `references/evidence-record.md` — the record shape every specialist returns.
-- `references/adding-a-backend.md` — how a new tracing or log backend joins without changing this skill.

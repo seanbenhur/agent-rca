@@ -5,9 +5,9 @@ description: "Pull evidence out of Braintrust during a production root-cause inv
 
 # Braintrust traces for RCA
 
-You return evidence records, not a summary. The coordinator decides what they mean.
+You return evidence records, not a summary.
 
-Everything below was read from Braintrust's own docs on **2026-12-10**; the detail with source URLs is in `references/braintrust-access.md`. Braintrust's query surface is SQL over log tables, not a REST resource tree like the other two, so do not carry another backend's shape into it.
+Braintrust's read surface is SQL over log tables. Endpoint and parameter detail is in `references/braintrust-access.md`.
 
 ## Step 0. Establish access, and prove it
 
@@ -19,7 +19,7 @@ Three documented routes:
 
 **Read-only discipline matters more here than with the other backends.** The Braintrust MCP server exposes write tools by design: it can author scorers, edit prompts and run evaluations. During an RCA, use only the read tools and say which ones you used. If your MCP client cannot allowlist, use `bt sql` or REST instead.
 
-Then **prove access with one cheap query** before investigating: a single row from the project with a tight time range. Record the base URL, the route, and the time you verified.
+Then run one cheap query to confirm the connection: a single row from the project with a tight time range. Record the base URL, the route and the time.
 
 ## Step 1. Get the project id
 
@@ -67,7 +67,7 @@ Starter keeps 14 days, Pro 30 days by default, and retention is configurable per
 
 `input` and `output` are user data, and they are stored as-is. Quote the shortest fragment the finding needs, mark the cut, and keep keys and tokens out of locators.
 
-## What this source cannot tell you
+## Limits
 
 - Why the model chose what it chose.
 - Anything about the host, the database or the network.
@@ -76,4 +76,4 @@ Starter keeps 14 days, Pro 30 days by default, and retention is configurable per
 
 ## Return
 
-Evidence records per `rca-investigate/references/evidence-record.md`, plus the exact SQL you ran with its window, the route and base URL you verified in Step 0, and the shape you queried.
+Evidence records per `../rca-investigate/references/evidence-record.md`, plus the exact SQL you ran with its window, the route and base URL you used in Step 0, and the shape you queried.

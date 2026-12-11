@@ -5,11 +5,11 @@ description: "Pull evidence out of Langfuse during a production root-cause inves
 
 # Langfuse traces for RCA
 
-You return evidence records, not a summary. The coordinator decides what they mean.
+You return evidence records, not a summary.
 
-All endpoint and parameter details below were read from Langfuse's own docs and API reference on **2026-12-10**. Details are in `references/langfuse-access.md` with the source URLs. Langfuse's API changes; re-check the reference if a call fails in a way that looks like a schema mismatch rather than a data problem.
+Endpoint and parameter detail is in `references/langfuse-access.md`.
 
-## Step 0. Establish access, and prove it
+## Step 0. Connect
 
 Three documented routes. Pick the first one your agent can actually use:
 
@@ -19,7 +19,7 @@ Three documented routes. Pick the first one your agent can actually use:
 
 Hosts: `cloud.langfuse.com` (EU), `us.cloud.langfuse.com`, `jp.cloud.langfuse.com`, `hipaa.cloud.langfuse.com`, or your own domain when self-hosted. A self-hosted instance serves its own spec at `/api/openapi.yaml` and a reference at `/api/docs` on v4.36.0 and later.
 
-Then **verify with one cheap call** before any investigation query: fetch the project, or list one prompt. Record the route, host and project you verified, and the time. If it fails, stop and report the failure; do not fall through to guessing an endpoint.
+Then make one cheap call to confirm the connection: fetch the project, or list one prompt. Record the route, host and project you used, and the time. If it fails, report the failure rather than trying another endpoint.
 
 Keys come from the environment or the user's vault. Never print a secret key, never write it into a report, a file name, or a query string that ends up in a locator.
 
@@ -63,7 +63,7 @@ If the failing cohort is larger than about ten traces, stop and hand the candida
 
 Trace input and output are user data. Do not copy them into evidence records beyond the identifying fragment the finding needs, and mark the cut (`<redacted:prompt tail>`). Never put an API key, auth header, cookie or full PII record in a locator, because locators get pasted into tickets and chat.
 
-## What this source cannot tell you
+## Limits
 
 - Why the model chose what it chose. Langfuse records what was sent and returned, not reasoning.
 - Anything about the host, the database, or the network. A 502 in a tool span is the symptom; pod and DB logs hold the cause.
@@ -72,8 +72,8 @@ Trace input and output are user data. Do not copy them into evidence records bey
 
 ## Return
 
-Evidence records per `rca-investigate/references/evidence-record.md`, plus:
+Evidence records per `../rca-investigate/references/evidence-record.md`, plus:
 
 - the ids you read in full and the ids you only counted,
 - the exact queries with windows, so a reviewer can rerun them,
-- the route you verified in Step 0 and when.
+- the route you used in Step 0 and when.
