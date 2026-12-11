@@ -30,23 +30,28 @@ Clustering runs on the **core blocks** only. A failure mode is how the run faile
 
 Move a block from context to core when the symptom or a candidate cause predicts a difference there. "Only enterprise tenants are affected" puts cohort in core. "Latency tripled" puts latency in core. Whatever you move, write it down with the reason, because it changes the grouping.
 
-`B` below is the number of **core** blocks.
+The formula below uses the **core** weights, so a block moved into core changes the threshold.
 
 ## Step 3. Set the threshold
 
-Two traces are the same failure mode when they agree on the core signature. With a weighted one-hot block vector, cosine between two traces is the fraction of core blocks on which they agree (a multi-valued block contributes its overlap fraction), so the threshold is stated in blocks:
+Two traces are the same failure mode when their core cosine is at least `theta`. The cosine is the weighted one from the sampler, where a block that agrees contributes its squared weight, so the threshold is computed from the weights rather than counted in blocks:
 
 ```
-theta = min(0.75, (B - 1) / B)
+theta = 1 - (lightest core weight)^2 / (sum of core weights squared)
 ```
 
-- `B = 2` (shape, configuration): `theta = 0.5`, so one of the two may differ.
-- `B = 3` (shape, configuration, path): `theta = 0.667`, one differing block at most.
-- `B = 4`: `theta = 0.75`, one differing block at most.
+With the default core blocks, failure shape 3, configuration 2, execution path 2, that is `1 - 4/17 = 0.765`:
 
-The rule in words: **one core block may differ, never two.** That is what makes a cluster's defining features the intersection of its members.
+| The two traces differ in | Core cosine | Same mode |
+| --- | --- | --- |
+| configuration only | 0.765 | yes |
+| execution path only | 0.765 | yes |
+| failure shape only | 0.471 | no |
+| configuration and path | 0.529 | no |
 
-Widen to two core blocks only when the cohort returns one cluster holding more than 80% of the traces, and record that you widened it. Tighten only when more than 60% of traces come back as singletons and the Step 1 noise check came back clean. Never change `theta` after looking at which traces landed where.
+The rule in words: **one core block may differ, never two, and never the heaviest one.** Failure shape carries the highest core weight, which is why two error classes never share a cluster, and it is what makes a cluster's defining features the intersection of its members. One core block gives `theta = 1`. Equal weights reduce the formula to `(B - 1) / B`.
+
+Lower `theta` by the lightest core block's share, which is the same thing as letting one more block differ, only when the cohort returns one cluster holding more than 80% of the traces, and record that you lowered it. Tighten only when more than 60% of traces come back as singletons and the Step 1 noise check came back clean. Never change `theta` after looking at which traces landed where.
 
 ## Step 4. Cluster
 
@@ -98,7 +103,7 @@ In the report's method section:
 ```
 spec: block -> weight, feature names
 core blocks, and any block moved into core with the reason
-B, theta, and whether theta was widened or tightened and why
+core weights, theta computed from them, and whether theta was lowered or raised and why
 cohort size, cluster count, singleton count
 exemplars: C1 -> trace id, C2 -> trace id, ...
 allocation: k, slots per cluster

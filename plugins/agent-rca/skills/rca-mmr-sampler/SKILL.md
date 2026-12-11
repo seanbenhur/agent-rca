@@ -54,7 +54,7 @@ lambda * similarity(trace, symptom) - (1 - lambda) * max similarity(trace, alrea
 - `k` = how many the engineer will actually read. Default 10, hard ceiling 20. More than that and nobody reads them.
 - If `k` is greater than or equal to the pool size, skip the algorithm and take everything. Say you did.
 
-Similarity is weighted cosine over the feature blocks after per-block normalisation, so a block with many features cannot outvote a block with two. Token-set Jaccard on a normalised input-intent string can be added as a tie-breaker; it must not dominate the structural blocks.
+Similarity is cosine over the block vectors, built in this order: one-hot the block, unit-normalise the block so a block with many features cannot outvote a block with two, scale it by the block weight so the weight is live, then unit-normalise the whole vector. Get the order wrong and the weights cancel: a single-feature block normalises to the same unit vector whatever its weight. Token-set Jaccard on a normalised input-intent string can be added as a tie-breaker; it must not dominate the structural blocks.
 
 ## Step 4. Record the parameters
 

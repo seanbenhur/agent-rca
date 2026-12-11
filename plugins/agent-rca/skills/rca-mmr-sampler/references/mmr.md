@@ -14,13 +14,15 @@ The `lambda` in the paper is a trade-off knob between relevance and novelty. Hig
 
 ## Building the vector
 
-Every feature becomes a named dimension. Weighted one-hot:
+Every feature becomes a named dimension. One-hot inside the block, unit-normalise the block, scale the block by its weight, then concatenate and unit-normalise the whole vector:
 
 ```
-score(block, value) = weight(block) if trace has value else 0
+b     = 1 if the trace has that feature of the block else 0
+block = (b / |b|) * weight(block)
+v     = concat(blocks) / |concat(blocks)|
 ```
 
-Then normalise each block to unit length so blocks are comparable, and concatenate. Similarity is the dot product of the normalised vectors, which is a weighted cosine.
+Similarity is the dot product. A block that agrees contributes `weight(block)^2` to the numerator and the same to the denominator, so a heavier block moves the score further than a light one. The order is the part that matters: apply the weight **before** the block normalisation and it cancels, because a block with one active feature normalises to the same unit vector whatever its weight. `references/weight-fixture.py` is the worked example that shows the difference.
 
 Bucketing matters. Convert continuous values to bands first:
 
@@ -41,13 +43,14 @@ import math
 
 def vec(trace, spec):
     # spec: {block: (weight, [feature names in this block])}
-    # each block is normalised to unit length, then the whole vector is too,
-    # so cosine stays in [0, 1] whatever the number of blocks
+    # one-hot the block, unit-normalise it so a block with many features cannot
+    # outvote a block with two, scale it by its weight so the weight is live,
+    # then unit-normalise the whole vector so cosine stays in [0, 1]
     out = []
     for block, (weight, names) in spec.items():
-        b = [weight if (block, n) in trace["features"] else 0.0 for n in names]
+        b = [1.0 if (block, n) in trace["features"] else 0.0 for n in names]
         norm = math.sqrt(sum(x * x for x in b)) or 1.0
-        out.extend(x / norm for x in b)
+        out.extend(weight * (x / norm) for x in b)
     whole = math.sqrt(sum(x * x for x in out)) or 1.0
     return [x / whole for x in out]
 
@@ -73,10 +76,25 @@ def mmr(pool, q, k, lam, spec):
 
 Notes that matter more than the code:
 
-- The two normalisations matter. Block-normalise so a block with many features cannot outvote a block with two; then normalise the concatenation to unit length so cosine is a true cosine bounded by 1 and a given `lambda` means the same thing whether the spec has three blocks or six. Skip the second step and redundancy can reach the number of blocks, which quietly turns high `lambda` into a redundancy penalty strong enough to reject the modal failure. Block weights still shape the result after the second step, because they set each block's share of the direction, but a heavily weighted block can no longer run away with the score.
+- The order of the three steps is the whole method. Unit-normalise each block first, so a block with many features cannot outvote a block with two. Scale by the block weight second, so the weight is live: skip it or apply it first and a weight-3 block and a weight-1 block contribute identically. Unit-normalise the concatenation third, so cosine is a true cosine bounded by 1 and a given `lambda` means the same thing whether the spec has three blocks or six. Skip the third step and redundancy can reach the sum of the squared weights, which quietly turns high `lambda` into a redundancy penalty strong enough to reject the modal failure.
 - `q` is the symptom expressed in the same feature space. If the symptom is "tool X returns 502", set that feature on `q` and leave the rest zero. Relevance then means "shares the symptom".
 - Keep the raw relevance and redundancy numbers for the report; the selection table needs both.
 - Ties: break deterministically (by trace id) so two runs give the same set.
+
+## The weight is live: worked example
+
+`references/weight-fixture.py` is a runnable fixture, standard library only. Five runs, one symptom that hits the failure-shape block, and the score of each run under the corrected vector and under the weight-first order that cancels:
+
+```
+run               weight first   corrected
+R1 shape only           1.0000      1.0000
+R2 cost only            0.0000      0.0000
+R3 shape+cost           0.7071      0.9487
+R4 shape+ctx            0.7071      0.8944
+R5 config only          0.0000      0.0000
+```
+
+Two things to read from it. A run that matches the symptom's block scores 1.0 whether or not its weight is applied, because cosine is scale-invariant across whole vectors, so a shape-only run against a cost-only run proves nothing about the weighting. What does prove it is R3 against R4: both add one block to the shape block, and under the weight-first order they tie at 0.7071, while with the weight applied after the block normalisation the heavier block costs more (0.8944 against 0.9487). The script asserts the ordering and exits non-zero if the weight stops being live.
 
 ## What to log for the report
 

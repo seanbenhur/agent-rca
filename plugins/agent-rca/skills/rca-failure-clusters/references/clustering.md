@@ -2,15 +2,26 @@
 
 ## The method
 
-Same vectors as `rca-mmr-sampler`: each block weighted, block-normalised, concatenated, the whole vector normalised to unit length. Cosine between two traces is then the fraction of blocks on which they agree, with multi-valued blocks contributing their overlap fraction.
+Same vectors as `rca-mmr-sampler`: one-hot inside the block, unit-normalise the block, scale it by its weight, concatenate, unit-normalise the whole vector. A block that agrees contributes `weight(block)^2` to the numerator of the cosine and the same to the denominator, so a difference in a heavy block costs more than a difference in a light one.
 
 Clustering uses the **core blocks** only, built the same way from the same weights. The core blocks are the ones that describe how the run failed and under what configuration; context blocks are held out of the merge test so that a mode spanning several tenants or cost bands stays one mode.
 
-Two traces are the same failure mode when their core cosine is at least `theta`, with
+Two traces are the same failure mode when their core cosine is at least `theta`, in the same weighted currency:
 
 ```
-theta = min(0.75, (B - 1) / B)        B = number of core blocks
+theta = 1 - (lightest core weight)^2 / (sum of core weights squared)
 ```
+
+With the default core blocks (failure shape 3, configuration 2, execution path 2) that is `1 - 4/17 = 0.765`, and the whole rule is these four lines:
+
+| The two traces differ in | Core cosine | Same mode |
+| --- | --- | --- |
+| configuration only | 0.765 | yes |
+| execution path only | 0.765 | yes |
+| failure shape only | 0.471 | no |
+| configuration and path | 0.529 | no |
+
+So: **one core block may differ, never two, and never the heaviest one.** Failure shape carries the highest core weight, which is why two error classes cannot share a cluster. With a single core block `theta = 1`, exact agreement. With equal weights the formula reduces to `(B - 1) / B`, the plain fraction of blocks.
 
 Clusters start as singletons and merge greedily. The similarity of two clusters is the **minimum** pairwise similarity between their members (complete linkage), and a merge happens only while that minimum is at least `theta`:
 
@@ -49,9 +60,9 @@ import json, math, sys
 def vec(trace, spec):
     out = []
     for block, (weight, names) in spec.items():
-        b = [weight if [block, n] in trace["features"] else 0.0 for n in names]
+        b = [1.0 if [block, n] in trace["features"] else 0.0 for n in names]
         norm = math.sqrt(sum(x * x for x in b)) or 1.0
-        out.extend(x / norm for x in b)
+        out.extend(weight * (x / norm) for x in b)
     whole = math.sqrt(sum(x * x for x in out)) or 1.0
     return [x / whole for x in out]
 
@@ -65,7 +76,8 @@ def cluster(traces, spec, core):
     sim = {(a, b): cos(v[a], v[b]) for i, a in enumerate(ids) for b in ids[i + 1:]}
     def s(a, b):
         return sim[(a, b)] if (a, b) in sim else sim[(b, a)]
-    theta = min(0.75, (len(core) - 1) / len(core))
+    sq = [spec[b][0] ** 2 for b in core]
+    theta = 1.0 - min(sq) / sum(sq)
     members = {i: [i] for i in ids}
     while True:
         best, best_sim = None, -1.0
@@ -127,7 +139,7 @@ if __name__ == "__main__":
 ```
 spec: block -> weight, feature names
 core blocks, and any block moved into core, with the reason
-B, theta, and whether theta was widened or tightened, and why
+core weights, theta computed from them, and whether theta was widened or tightened, and why
 cohort size, cluster count, singleton count
 per cluster: count, share of cohort, defining features, exemplar id, coordinator verdict
 allocation: k, one exemplar per cluster, slots per cluster
