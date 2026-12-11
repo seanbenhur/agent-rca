@@ -1,6 +1,6 @@
 ---
 name: rca-investigate
-description: "Run a root-cause investigation on a production incident in an AI agent system and produce a draft RCA for an engineer to review. Use when an agent is failing, giving wrong answers, slow, expensive or erroring, and someone needs the cause rather than a patch. Coordinates trace, database-log, pod-log, trace-sampling and report skills."
+description: "Run a root-cause investigation on a production incident in an AI agent system and produce a draft RCA for an engineer to review. Use when an agent is failing, giving wrong answers, slow, expensive or erroring, and someone needs the cause rather than a patch. Coordinates trace, database-log, pod-log, failure-mode clustering, trace-sampling and report skills."
 ---
 
 # RCA investigate
@@ -51,7 +51,7 @@ Route by symptom, then dispatch. Correlation keys first: decide which identifier
 | Hard failure, 5xx at the edge | pod logs | traces for the last request before the restart |
 | Data looks wrong or stale | DB logs | traces for the queries issued, migration history |
 
-If the failing cohort is large, do not read traces one by one. Run `rca-mmr-sampler` first and read the set it returns.
+If the failing cohort is larger than about twenty traces, do not read traces one by one. Run `rca-failure-clusters` on the cohort, then `rca-mmr-sampler` on the clusters it returns, and read that set. The cluster table becomes the report's failure-mode section.
 
 ### Step 3. Dispatch a specialist
 
@@ -73,9 +73,11 @@ For each surviving candidate, run the cheapest query that would kill it, and rec
 
 Stop the loop when a candidate survives one deliberate attempt to kill it, or when three rounds pass without new evidence. Three rounds is the cap.
 
-### Step 6. Sample if needed
+### Step 6. Cluster the modes, then sample
 
-If the evidence set is larger than the reader can check, run `rca-mmr-sampler` on the candidate trace ids. Pin the reported trace and any trace with a unique error class before sampling, then let MMR cover the rest. Pass the sampler's parameter record (k, lambda, feature spec) into the report so a reviewer can reproduce the selection.
+Run `rca-failure-clusters` on the failing cohort before you read it in any depth. It returns the modes in the window, a count and a name for each, and one exemplar trace per mode. Give every cluster a verdict of its own: `primary`, `contributing`, `pre-existing`, `new` or `undetermined`. The verdicts are yours, not the clustering's, and a cluster without one is not finished.
+
+Then run `rca-mmr-sampler` with the exemplars pinned, so no mode is dropped and the read budget inside each mode goes to what varies there. Pass both parameter records into the report: the clustering spec, core blocks, theta and cluster count, and the sampler's k, lambda, pool size and pinned ids. A reviewer needs both to reproduce the table and the sample.
 
 ### Step 7. Write and hand over
 

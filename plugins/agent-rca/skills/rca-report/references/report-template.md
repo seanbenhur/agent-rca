@@ -20,6 +20,16 @@ What would overturn this: <the single observation that would>
 
 <What broke, for whom, how many, over what window. With the number and its baseline.>
 
+## Failure modes in the window
+
+<The cohort grouped by signature. Shares add to 100%. Every mode has a verdict.
+Modes with no reader are named here and again under Could not determine.>
+
+| Cluster | Defining features | Traces | Share | Exemplar | Verdict | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | <feature · feature · feature> | <n> | <x>% | `<trace id>` | primary | [E4] |
+| C2 | <feature · feature · feature> | <n> | <x>% | `<trace id>` | pre-existing | [E9] |
+
 ## Timeline (UTC)
 
 | Time | Event | Evidence |
@@ -65,6 +75,7 @@ Plus the metric that would show the failure only moved.>
 ## Method and limits
 
 Sources used: <...>   Windows covered: <...>   Not covered: <...>
+Clustering: <spec blocks, core blocks, theta, cohort size, cluster count, singleton count>
 Sampling: <k, lambda, pool size, pinned ids, or "all traces read">
 Access missing: <...>
 ```

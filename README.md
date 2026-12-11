@@ -68,11 +68,12 @@ It asks only for what the incident needs and nothing else can tell it, then work
 - **Traces** in Langfuse, LangSmith or Braintrust: failing runs, error spans, tool calls, prompt versions, model and parameters, latency, tokens, cost, feedback.
 - **Database logs**: query errors, deadlocks, lock waits, connection-pool saturation, slow statements, migrations.
 - **Pod and runtime logs**: restarts, OOMKills, probe failures, evictions, deploy and config drift, dependency timeouts.
-- **A trace sample chosen by maximal marginal relevance**, so a large failing cohort is read as different failure modes rather than the same one ten times.
+- **Failure-mode clusters**: the failing cohort grouped by signature into modes, each named by the features that define it, counted, given one exemplar trace and a verdict. Deterministic complete-linkage clustering with a stated threshold, no embeddings and no libraries.
+- **A trace sample chosen by maximal marginal relevance** inside those modes, with one exemplar per mode guaranteed, so a large cohort is read as different failure modes rather than the same one ten times.
 
 ## The report
 
-A draft file with a verdict and a confidence level, impact with the number and its baseline, a UTC timeline marking the first divergence from a healthy baseline, a causal chain, the causes that were ruled out and why, the questions that could not be answered and what would answer them, options with their risk, how to confirm a fix worked, and an evidence index with every locator in one place.
+A draft file with a verdict and a confidence level, impact with the number and its baseline, a failure-mode table naming each mode in the window with its count, exemplar trace and verdict, a UTC timeline marking the first divergence from a healthy baseline, a causal chain, the causes that were ruled out and why, the questions that could not be answered and what would answer them, options with their risk, how to confirm a fix worked, and an evidence index with every locator in one place.
 
 Every claim in the causal chain carries an evidence tag that points into the index, and every locator reopens the thing it cites. Inferences are marked as inferences.
 
@@ -90,7 +91,8 @@ The plugin never writes to Langfuse, LangSmith, Braintrust, your database or you
 | `rca-braintrust-traces` | Reads Braintrust: SQL over log tables, span trees, scores. |
 | `rca-db-logs` | Reads database logs for errors, waits, saturation and schema change. |
 | `rca-pod-logs` | Reads runtime logs for restarts, probe failures and dependency errors. |
-| `rca-mmr-sampler` | Picks a diverse set of traces to read instead of near-duplicates. |
+| `rca-failure-clusters` | Groups the failing traces into failure modes, names and counts each, and picks one exemplar per mode. |
+| `rca-mmr-sampler` | Picks a diverse set of traces to read instead of near-duplicates, seeded by one exemplar per failure mode. |
 | `rca-report` | Writes the draft RCA with an evidence index and the unknown list. |
 
 ## Repository layout
