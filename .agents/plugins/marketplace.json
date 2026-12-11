@@ -1,8 +1,5 @@
 {
   "name": "agent-rca",
-  "interface": {
-    "displayName": "agentRCA"
-  },
   "plugins": [
     {
       "name": "agent-rca",
