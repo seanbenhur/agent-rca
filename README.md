@@ -1,17 +1,44 @@
 # agentRCA
 
-A Claude Code plugin that investigates a production incident in an agent system and writes a draft root-cause analysis an engineer can review. It reads traces, database logs and pod logs, picks a diverse sample when the failure spans many traces, and cites a locator for every claim it makes.
+A root-cause investigator for agent systems, packaged as one plugin that installs in Claude Code, Cursor and Codex. It reads traces, database logs and pod logs, picks a diverse sample when a failure spans many traces, and writes a draft RCA an engineer can review, with a locator behind every claim.
 
 The output is a draft. Nothing is filed, posted or changed.
 
 ## Install
+
+One repository, one copy of the skills, three entry points.
+
+**Claude Code**
 
 ```
 /plugin marketplace add seanbenhur/agent-rca
 /plugin install agent-rca@agent-rca
 ```
 
-On install, Claude Code asks for two things: where your database logs live, and where your pod logs live. Answer both, or leave either as `none` to investigate on traces only. You can change them later in `/config`.
+**Cursor**
+
+Customize → Plugins → add a marketplace, paste `https://github.com/seanbenhur/agent-rca`, then install **agent-rca**.
+
+**Codex**
+
+```
+codex plugin marketplace add seanbenhur/agent-rca
+codex plugin add agent-rca@agent-rca
+```
+
+The entry point in each tool: Claude Code loads the plugin from `.claude-plugin/marketplace.json`, Cursor from `.cursor-plugin/marketplace.json`, Codex from `.agents/plugins/marketplace.json`. All three point at `plugins/agent-rca`, which holds the skills, so the eight skill files exist once in the repository.
+
+## Configure
+
+Copy `config.example.md` to `.agent-rca/config.md` in the project you investigate from, and fill in where your logs live:
+
+```
+mkdir -p .agent-rca && cp config.example.md .agent-rca/config.md
+```
+
+The database section takes the engine and version, where the logs live, how to read them, a read-only identity, retention, time semantics, and whether anything carries a trace id into the database. The pod section takes the orchestrator, cluster and namespace, workloads, log backend, how to read it, and retention.
+
+Set a section to `none` if you do not have that source. The investigation runs on the sources you have and lists the rest among the questions it could not answer.
 
 Then set the key for the trace backend you use:
 
@@ -28,17 +55,13 @@ Only the backend you actually use needs a key.
 
 ## Use
 
-Describe the incident and let Claude pick the skill up, or run it yourself:
-
-```
-/agent-rca:rca-investigate
-```
+Describe the incident, or invoke the coordinator directly: `/agent-rca:rca-investigate` in Claude Code, `/rca-investigate` in Cursor, `$rca-investigate` in Codex.
 
 Give it a symptom with a number, the window, the environment and the project:
 
 > Our support agent started failing at 13:40 UTC. About 12% of runs end with a crm_lookup 502 and the user gets the fallback message, against 0.3% in the hour before. Langfuse project support-agent, production. Find out why.
 
-It will ask only for what the incident needs and nothing else can tell it, then work through the sources you have.
+It asks only for what the incident needs and nothing else can tell it, then works through the sources you have.
 
 ## What it reads
 
@@ -59,25 +82,29 @@ The plugin never writes to Langfuse, LangSmith, Braintrust, your database or you
 
 ## Skills
 
-| Skill | Command | What it does |
-| --- | --- | --- |
-| `rca-investigate` | `/agent-rca:rca-investigate` | Runs the investigation end to end and decides which sources to pull. |
-| `rca-langfuse-traces` | `/agent-rca:rca-langfuse-traces` | Reads Langfuse: observations grouped by trace, scores, prompt versions. |
-| `rca-langsmith-traces` | `/agent-rca:rca-langsmith-traces` | Reads LangSmith: run trees, filters, feedback, retention windows. |
-| `rca-braintrust-traces` | `/agent-rca:rca-braintrust-traces` | Reads Braintrust: SQL over log tables, span trees, scores. |
-| `rca-db-logs` | `/agent-rca:rca-db-logs` | Reads database logs for errors, waits, saturation and schema change. |
-| `rca-pod-logs` | `/agent-rca:rca-pod-logs` | Reads runtime logs for restarts, probe failures and dependency errors. |
-| `rca-mmr-sampler` | `/agent-rca:rca-mmr-sampler` | Picks a diverse set of traces to read instead of near-duplicates. |
-| `rca-report` | `/agent-rca:rca-report` | Writes the draft RCA with an evidence index and the unknown list. |
+| Skill | What it does |
+| --- | --- |
+| `rca-investigate` | Runs the investigation end to end and decides which sources to pull. |
+| `rca-langfuse-traces` | Reads Langfuse: observations grouped by trace, scores, prompt versions. |
+| `rca-langsmith-traces` | Reads LangSmith: run trees, filters, feedback, retention windows. |
+| `rca-braintrust-traces` | Reads Braintrust: SQL over log tables, span trees, scores. |
+| `rca-db-logs` | Reads database logs for errors, waits, saturation and schema change. |
+| `rca-pod-logs` | Reads runtime logs for restarts, probe failures and dependency errors. |
+| `rca-mmr-sampler` | Picks a diverse set of traces to read instead of near-duplicates. |
+| `rca-report` | Writes the draft RCA with an evidence index and the unknown list. |
 
-## Configuration
+## Repository layout
 
-| Setting | What it holds | Default |
-| --- | --- | --- |
-| `db_logs_source` | Engine and version, where the logs live, how to read them, read-only credentials, retention. | `none` |
-| `pod_logs_source` | Cluster, namespace, workload names, log backend, how to read it, retention. | `none` |
-
-Both are asked for when you enable the plugin and editable in `/config`. With either set to `none`, the investigation runs on the sources that are configured and lists the missing one among the questions it could not answer.
+```
+.claude-plugin/marketplace.json    Claude Code marketplace
+.cursor-plugin/marketplace.json    Cursor marketplace
+.agents/plugins/marketplace.json   Codex marketplace
+plugins/agent-rca/
+  plugin.json                      Agent Plugins manifest, read by Cursor and Codex
+  .claude-plugin/plugin.json       Claude Code plugin manifest
+  skills/                          the eight skills
+config.example.md                  template for .agent-rca/config.md
+```
 
 ## Licence
 

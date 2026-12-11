@@ -7,10 +7,7 @@
   "plugins": [
     {
       "name": "agent-rca",
-      "source": {
-        "source": "github",
-        "repo": "seanbenhur/agent-rca"
-      },
+      "source": "./plugins/agent-rca",
       "description": "Investigate a production incident in an agent system and draft an RCA an engineer can review: traces, database logs, pod logs, a diverse trace sample, and an evidence index."
     }
   ]

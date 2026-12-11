@@ -5,13 +5,9 @@ description: "Collect runtime evidence during a root-cause investigation: contai
 
 # Pod logs for RCA
 
-Your source is set once, in the plugin configuration, and arrives here as:
+Your source is the `Pod logs` section of `.agent-rca/config.md` in the project you are investigating. Read it before the first query.
 
-```
-${user_config.pod_logs_source}
-```
-
-If that reads `none`, this investigation has no runtime evidence. Record the pod and runtime logs as not configured in the report's "could not determine" list, and continue with the sources that are available. Do not guess `kubectl`, Loki, CloudWatch or anything else, and do not run a command "to see if it works" against a production cluster.
+If the file or that section is missing, or it reads `none`, this investigation has no runtime evidence. Record the pod and runtime logs as not configured in the report's "could not determine" list, and continue with the sources that are available. Do not guess `kubectl`, Loki, CloudWatch or anything else, and do not run a command "to see if it works" against a production cluster.
 
 ## Step 0. Connect, and record what you ran
 

@@ -5,13 +5,9 @@ description: "Collect database-side evidence during a root-cause investigation: 
 
 # DB logs for RCA
 
-Your source is set once, in the plugin configuration, and arrives here as:
+Your source is the `Database logs` section of `.agent-rca/config.md` in the project you are investigating. Read it before the first query.
 
-```
-${user_config.db_logs_source}
-```
-
-If that reads `none`, this investigation has no database evidence. Record the database as not configured in the report's "could not determine" list, and continue with the sources that are available. Do not guess a backend, a table name or a query language, and do not run a query "just to see": a heavy query against production during an incident is a second incident.
+If the file or that section is missing, or it reads `none`, this investigation has no database evidence. Record the database as not configured in the report's "could not determine" list, and continue with the sources that are available. Do not guess a backend, a table name or a query language, and do not run a query "just to see": a heavy query against production during an incident is a second incident.
 
 ## Step 0. Connect, and record what you ran
 

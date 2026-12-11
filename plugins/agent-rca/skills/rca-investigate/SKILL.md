@@ -24,6 +24,8 @@ Fill `references/briefs.md` (incident brief). Copy it to `rca/<incident-id>/inci
 
 The symptom must be observable and bounded. "The agent is bad" is not a symptom. "From 13:40 UTC, 12% of support-agent runs end with `ToolError: crm_lookup 502` and the user gets the fallback message" is. If you were given the vague version, convert it: which metric moved, for which cohort, in which window, measured how. Ask the engineer only what no source can tell you, and ask it in one message, not five.
 
+Then check the sources. `.agent-rca/config.md` in the project holds where the database and pod logs live. If it is missing or a section reads `none`, ask for the incident details and the missing sources in the same message, once, and start the investigation on what is available.
+
 Record the budget before you start: how many queries, how much model spend, how long. Stop at the cap and report what the cap cut off.
 
 ### Step 1. Frame before you look

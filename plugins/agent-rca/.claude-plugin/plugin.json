@@ -1,0 +1,22 @@
+{
+  "name": "agent-rca",
+  "displayName": "agentRCA",
+  "version": "0.1.0",
+  "description": "Root-cause investigation for agent systems: traces from Langfuse, LangSmith or Braintrust, database logs, pod logs, a diverse trace sample, and a draft RCA report for an engineer to review.",
+  "author": {
+    "name": "Sean Benhur",
+    "url": "https://github.com/seanbenhur"
+  },
+  "homepage": "https://github.com/seanbenhur/agent-rca",
+  "repository": "https://github.com/seanbenhur/agent-rca",
+  "keywords": [
+    "rca",
+    "root-cause-analysis",
+    "agents",
+    "observability",
+    "tracing",
+    "langfuse",
+    "langsmith",
+    "braintrust"
+  ]
+}
